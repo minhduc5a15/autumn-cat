@@ -38,5 +38,37 @@ func run() -> void:
     assert(cat.target == Vector2(-.25,.5))
     assert(cat.bridge_age == 0)
     DirAccess.remove_absolute(ProjectSettings.globalize_path(cat.bridge_file))
+    test_motion(cat)
     print("PASS: bridge, model, idle, gaze, limits and return to rest")
     quit()
+
+func test_motion(cat) -> void:
+    var rig = cat.motion
+    var body = rig.body
+    var shapes = body.mesh.surface_get_blend_shape_arrays(0)
+    assert(body.get_blend_shape_count() == 4 and shapes.size() == 4)
+    var points = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+    var pinned := 0
+    for i in points.size():
+        if points[i].y <= rig.PAW_HEIGHT:
+            pinned += 1
+            for shape in shapes:
+                assert(shape[Mesh.ARRAY_VERTEX][i].is_zero_approx())
+    assert(pinned > 100)
+    rig.shoulders = Vector2.ZERO
+    rig.advance(.05, 0, Vector2.RIGHT)
+    assert(rig.shoulders.x > 0 and rig.shoulders.x < .5)
+    rig.advance(1, 2, Vector2(-1,-1))
+    assert(rig.head_offset.y > .45 and rig.head_offset.x < -.3)
+    assert(body.get_blend_shape_value(0) > .99)
+    rig.advance(1, 4, Vector2(1,1))
+    assert(rig.head_offset.y < -.3 and rig.head_offset.x > .3)
+    rig.tap()
+    rig.advance(.10, 4, Vector2.ZERO)
+    assert(rig.compression > .99)
+    rig.advance(.14, 4, Vector2.ZERO)
+    assert(rig.compression < -.5)
+    rig.advance(.28, 4, Vector2.ZERO)
+    assert(is_zero_approx(rig.compression))
+    assert(rig.tail.get_blend_shape_count() == 2)
+    print("PASS: body motion and bounce, pinned vertices: ", pinned)

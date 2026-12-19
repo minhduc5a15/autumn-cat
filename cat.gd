@@ -15,7 +15,8 @@ var poll := 0.0
 var last_sample := ""
 var bridge_age := 10.0
 var bridge_file := ""
-var bounce := 0.0
+const Motion = preload("res://motion.gd")
+var motion: Motion
 var desktop := DisplayServer.get_name() != "headless"
 
 func _ready() -> void:
@@ -36,8 +37,8 @@ func _ready() -> void:
         bridge_file = OS.get_environment("XDG_RUNTIME_DIR").path_join("autumn-cat-%d" % OS.get_process_id())
     var camera := Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 10.6
-    camera.position = Vector3(0, 4.88, 16)
+    camera.size = 11.6
+    camera.position = Vector3(0, 5.25, 16)
     add_child(camera)
     var doc := GLTFDocument.new()
     var state := GLTFState.new()
@@ -54,6 +55,7 @@ func _ready() -> void:
     paint.vertex_color_use_as_albedo = true
     for part in model.get_children():
         part.material_override = paint
+    motion = Motion.new(model)
     head = Node3D.new()
     add_child(head)
     head.position = HEAD
@@ -122,24 +124,21 @@ func _process(dt: float) -> void:
 func animate(dt: float) -> void:
     elapsed += dt
     quiet += dt
-    bounce = maxf(0, bounce-dt)
     var active := quiet < 7.0
     var aim := target if active else Vector2.ZERO
     gaze = gaze.lerp(aim, 1-exp(-20*dt))
     neck = neck.lerp(aim, 1-exp(-6*dt))
-    var breath := .5-.5*cos(PI*.5*elapsed)
-    model.get_node("Body").scale = Vector3(1+.014*breath,1+.032*breath,1+.018*breath)
-    head.position = HEAD + Vector3(0,.095*breath+.21*sin(PI*bounce/.45),0)
+    motion.advance(dt, elapsed, neck)
+    head.position = HEAD + motion.head_offset
+    head.scale = Vector3.ONE + Vector3(.034,-.055,.025)*motion.compression
     # The face points along +Z. Negative X rotation lifts the nose.
     var pitch := neck.y * deg_to_rad(30.0 if neck.y < 0 else 21.0)
     head.rotation = Vector3(pitch, neck.x*.46, .037*sin(1.7*elapsed)-neck.x*.055)
-    opened.visible = active and fmod(elapsed,3.8) < 3.66 and bounce <= 0
+    opened.visible = active and fmod(elapsed,3.8) < 3.66 and motion.pulse >= .31
     head.get_node("Closed").visible = not opened.visible
     for iris in irises:
         iris.position = Vector3(gaze.x*.057,-gaze.y*.056,0)
     head.get_node("Pupils").position = -HEAD + Vector3(neck.x*.089,-neck.y*.085,0)
-    var tail := model.get_node("Tailswish") as Node3D
-    tail.transform = pivot(Vector3(-.26,1, -1.09),Vector3.FORWARD,.21*sin(elapsed*2))
     for j in 2:
         var wing := head.get_node("Flutter%d" % j) as Node3D
         wing.transform = pivot(WING,Vector3(.54,.84,0).normalized(),(1-2*j)*(.16+.16*sin(elapsed*9)))
@@ -156,7 +155,7 @@ func _input(event: InputEvent) -> void:
         if event.button_index == MOUSE_BUTTON_RIGHT:
             get_tree().quit()
         elif event.button_index == MOUSE_BUTTON_LEFT:
-            bounce = .45
+            motion.tap()
             get_window().start_drag()
     if event is InputEventMouseMotion and bridge_age > .5 and DisplayServer.get_name() != "X11":
         look((event.position - Vector2(144,155))/130.0)

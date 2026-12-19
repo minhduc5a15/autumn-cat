@@ -14,7 +14,7 @@ sh run.sh
 
 If Godot is outside PATH, use `GODOT_BIN=/absolute/path/to/godot sh run.sh`. The launcher prefers X11 through XWayland when DISPLAY is available. Your desktop session remains Wayland. Native Wayland without the extension only tracks inside the window. XWayland may lose pointer updates over native apps.
 
-- Left click to bounce. Hold and drag to move.
+- Left click to squash and spring back. Hold and drag to move.
 - Right click the kitten to quit, or press Escape while focused.
 - The window uses an approximate input polygon. Transparent gaps inside it can still intercept clicks.
 
@@ -52,4 +52,4 @@ gnome-extensions uninstall autumn-cat@minhduc5a15
 blender -b /path/to/Autumn-V4.blend -P tools/bake.py
 ```
 
-Animation runs in Godot. This version uses head and eye movement, breathing, tail swishing, blinking and wing flaps. The forest, flying sequence and Blender camera are omitted.
+Animation runs in Godot. V5 builds relative blend shapes once on startup. The shoulders follow the head with a delay, the chest expands and reaches, the belly squashes on click, and the tail curls independently. The lower paws stay anchored. Tune these motions in `motion.gd`. The forest, flying sequence and Blender camera are omitted.
