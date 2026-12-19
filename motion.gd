@@ -8,6 +8,8 @@ enum Pose { INHALE, TURN, REACH, SQUASH }
 
 var body: MeshInstance3D
 var tail: MeshInstance3D
+var turn := 0.0
+var reach := 0.0
 var shoulders := Vector2.ZERO
 var pulse := DURATION
 var head_offset := Vector3.ZERO
@@ -79,15 +81,6 @@ func advance(dt: float, time: float, neck: Vector2, shift := 0.0, bob := 0.0) ->
     shoulders = shoulders.lerp(neck, 1-exp(-3.9*dt))
     pulse = minf(DURATION, pulse+dt)
     compression = spring(pulse)
-    var breath := .5-.5*cos(time*PI*.5)
-    var turn := shoulders.x*.94 + .06*sin(time*1.65)
-    turn += shift/.44
-    var reach := -shoulders.y + bob/.39
-    body.set_blend_shape_value(Pose.INHALE, breath)
-    body.set_blend_shape_value(Pose.TURN, turn)
-    body.set_blend_shape_value(Pose.REACH, reach)
-    body.set_blend_shape_value(Pose.SQUASH, compression)
-    head_offset = Vector3(.44*turn, .15*breath+.39*reach-.51*compression, -.11*reach)
-    var phase := time*2.15+.35*sin(time*1.1)
-    tail.set_blend_shape_value(0, .8*sin(phase)-.19*turn)
-    tail.set_blend_shape_value(1, .75*sin(phase-.9)+.24*compression)
+    turn = shoulders.x*.94 + shift/.44
+    reach = -shoulders.y + bob/.39
+    head_offset = Vector3(.44*turn, .39*reach-.51*compression, -.11*reach)

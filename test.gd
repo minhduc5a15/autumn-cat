@@ -40,6 +40,7 @@ func run() -> void:
     DirAccess.remove_absolute(ProjectSettings.globalize_path(cat.bridge_file))
     test_motion(cat)
     test_paws(cat)
+    test_clips(cat)
     test_coat(cat)
     print("PASS: bridge, model, idle, gaze, limits and return to rest")
     quit()
@@ -61,8 +62,7 @@ func test_motion(cat) -> void:
     rig.advance(.05, 0, Vector2.RIGHT)
     assert(rig.shoulders.x > 0 and rig.shoulders.x < .5)
     rig.advance(1, 2, Vector2(-1,-1))
-    assert(rig.head_offset.y > .45 and rig.head_offset.x < -.3)
-    assert(body.get_blend_shape_value(0) > .99)
+    assert(rig.head_offset.y > .35 and rig.head_offset.x < -.3)
     rig.advance(1, 4, Vector2(1,1))
     assert(rig.head_offset.y < -.3 and rig.head_offset.x > .3)
     rig.tap()
@@ -120,12 +120,6 @@ func test_paws(cat) -> void:
         assert(absf(total-1) < .001)
     assert(used.size() == 9)
     paws.advance(1, 0, 0, 0, false)
-    # Track the skinned toe centers, not just the animation state.
-    for side in 2:
-        paws.advance(.55, (.25+.5*side)/.91, 9, 0, false)
-        var lifted = toe(sk, paws.bones[side*2+1])
-        var planted = toe(sk, paws.bones[(1-side)*2+1])
-        assert(lifted.y > planted.y+.25)
     for j in 4:
         assert(paws.tap(Vector2([121,167,92,196][j],294)))
         paws.advance(.2, 2, 0, 0, false)
@@ -150,12 +144,58 @@ func test_paws(cat) -> void:
     paws.advance(1, 4, 0, 0, false)
     for j in 4:
         assert(absf(toe(sk,paws.bones[j*2+1]).y-.38) < .01)
-    paws.advance(10.5, 15, 11, 0, false)
-    assert(paws.stretch > .9)
-    print("PASS: skin, kneading, four recoil targets, reach, carry, release and stretch")
+    print("PASS: skin, four recoil targets, reach, carry and release")
 
 func toe(sk: Skeleton3D, bone: int) -> Vector3:
     sk.force_update_all_bone_transforms()
     var rest := sk.get_bone_global_rest(bone)
     var point := rest.origin + Vector3(0,-.43,.15)
     return sk.get_bone_global_pose(bone) * (rest.affine_inverse() * point)
+
+func test_clips(cat) -> void:
+    var clips = cat.clips
+    var sk = cat.paws.skeleton
+    var paws = cat.paws
+    cat.target = Vector2.ZERO
+    cat.quiet = 50
+    cat.motion.pulse = 1
+    assert(clips.player.get_animation_list().size() == 8)
+    for label in clips.NAMES:
+        clips.selected = label
+        var peak := -10.0
+        var low := 10.0
+        var sides := [0.0,0.0]
+        var inhale := 0.0
+        var reach := 0.0
+        var stride := 0.0
+        var frames := roundi(clips.player.get_animation(label).length*24)
+        for i in frames:
+            cat.animate(1.0/24)
+            assert(cat.head.transform.is_finite())
+            peak = maxf(peak,cat.head.position.y)
+            low = minf(low,cat.head.position.y)
+            inhale = maxf(inhale,cat.motion.body.get_blend_shape_value(0))
+            reach = minf(reach,cat.motion.body.get_blend_shape_value(2))
+            for side in 2:
+                var point = toe(sk, paws.bones[2*side+1])
+                sides[side] = maxf(sides[side],point.y)
+                stride = maxf(stride,point.z-1.73)
+        match label:
+            "Idle": assert(inhale > .98)
+            "Walk", "Run": assert(stride > .3)
+            "Dance": assert(sides.min() > 1.3)
+            "Kneading": assert(sides.min() > .68)
+            "Jump": assert(peak > 5.6 and peak < 5.8 and low < 4.3)
+            "Sleep": assert(low < 3.6)
+            "Stretch": assert(reach < -.7)
+    clips.selected = ""
+    for sample in [[0,"Idle"],[8,"Kneading"],[14,"Stretch"],[40,"Sleep"],[0,"Idle"]]:
+        cat.quiet = sample[0]
+        for i in 10:
+            cat.animate(1.0/24)
+        assert(clips.current == sample[1])
+    assert(cat.model.scale.is_equal_approx(Vector3.ONE))
+    clips.jump()
+    cat.animate(.01)
+    assert(clips.current == "Jump")
+    print("PASS: eight Blender clips, idle schedule, jump override and wake transition")

@@ -1,7 +1,7 @@
 extends Node3D
 
 const HEAD := Vector3(0, 4.64, 0)
-const WING := Vector3(-1.69, 7.38, 1.74)
+var clips := preload("res://clips.gd").new()
 var model: Node3D
 var head: Node3D
 var opened: Node3D
@@ -10,7 +10,7 @@ var target := Vector2.ZERO
 var gaze := Vector2.ZERO
 var neck := Vector2.ZERO
 var elapsed := 0.0
-var quiet := 10.0
+var quiet := 7.0
 var poll := 0.0
 var last_sample := ""
 var bridge_age := 10.0
@@ -91,6 +91,10 @@ func _ready() -> void:
         oval(iris, Vector3(0,0,.134), Vector3(.267,.279,.083), "301c31")
         oval(iris, Vector3(-.089,.106,.207), Vector3(.079,.082,.024), "fff9e7")
         oval(iris, Vector3(.102,-.096,.206), Vector3(.036,.036,.014), "ffdaa1")
+    if not clips.attach(self):
+        push_error("Could not load Blender clips")
+        get_tree().quit(1)
+        return
     animate(0.0)
 
 func oval(parent: Node3D, pos: Vector3, radii: Vector3, tint: String) -> void:
@@ -146,28 +150,45 @@ func animate(dt: float) -> void:
     var aim := target if active else Vector2.ZERO
     gaze = gaze.lerp(aim, 1-exp(-20*dt))
     neck = neck.lerp(aim, 1-exp(-6*dt))
+    clips.advance(dt, quiet, dragging)
+    var pose := clips.driver
     if not pressed and motion.pulse >= .5:
         paws.approach(target, quiet)
     paws.advance(dt, elapsed, quiet, neck.x, dragging)
-    motion.advance(dt, elapsed, neck, paws.weight_shift, paws.bob)
-    head.position = HEAD + motion.head_offset
-    head.scale = Vector3.ONE + Vector3(.034,-.055,.025)*motion.compression
-    # The face points along +Z. Negative X rotation lifts the nose.
-    var pitch := neck.y * deg_to_rad(30.0 if neck.y < 0 else 21.0)
-    head.rotation = Vector3(pitch + paws.stretch*.13, neck.x*.46, .037*sin(1.7*elapsed)-neck.x*.055)
-    opened.visible = active and fmod(elapsed,3.8) < 3.66 and motion.pulse >= .31
+    # Reserve space for the butterfly during large authored poses.
+    var root_pose: Node3D = pose.get_node("AutumnCat")
+    var desktop_root := root_pose.transform
+    desktop_root.origin.y *= .55
+    var torso: Node3D = pose.get_node("Torso")
+    var skull: Node3D = pose.get_node("Headpivot")
+    var authored := maxf(absf(skull.rotation.z)*4.3, root_pose.position.y*.85)
+    var follow := neck * (1.0-.90*clampf(authored,0,1))
+    motion.advance(dt, elapsed, follow, paws.weight_shift, paws.bob)
+    # Base pose from Blender, live weight shifts and pointer reactions on top.
+    var reaction := sin(PI*minf(paws.age/paws.duration,1.0)) if paws.action >= 0 else 0.0
+    clips.add_paw_pose(paws, (1.0-paws.carry)*(1.0-reaction))
+    model.transform = desktop_root * torso.transform
+    var chest: Vector3 = pose.get_node("Chest").position
+    var tail: Vector3 = pose.get_node("Tail").position
+    motion.body.set_blend_shape_value(0, chest.x)
+    motion.body.set_blend_shape_value(1, chest.y+motion.turn)
+    motion.body.set_blend_shape_value(2, chest.z+motion.reach)
+    motion.body.set_blend_shape_value(3, pose.get_node("Squish").position.x+motion.compression)
+    motion.tail.set_blend_shape_value(0, tail.x-.19*motion.turn)
+    motion.tail.set_blend_shape_value(1, tail.y+.24*motion.compression)
+    var pitch := follow.y * deg_to_rad(30.0 if neck.y < 0 else 21.0)
+    var gaze_rotation := Basis.from_euler(Vector3(pitch, follow.x*.46, -follow.x*.055))
+    head.transform = desktop_root * skull.transform
+    head.position += motion.head_offset
+    head.basis = gaze_rotation * head.basis.scaled_local(Vector3.ONE + Vector3(.034,-.055,.025)*motion.compression)
+    opened.visible = (active or not clips.selected.is_empty()) and pose.get_node("Openeyes").scale.x > .5 and motion.pulse >= .31
     head.get_node("Closed").visible = not opened.visible
     for iris in irises:
         iris.position = Vector3(gaze.x*.057,-gaze.y*.056,0)
     head.get_node("Pupils").position = -HEAD + Vector3(neck.x*.089,-neck.y*.085,0)
     for j in 2:
-        var wing := head.get_node("Flutter%d" % j) as Node3D
-        wing.transform = pivot(WING,Vector3(.54,.84,0).normalized(),(1-2*j)*(.16+.16*sin(elapsed*9)))
-        wing.position -= HEAD
-
-func pivot(point: Vector3, axis: Vector3, angle: float) -> Transform3D:
-    var rot := Basis(axis,angle)
-    return Transform3D(rot,point-rot*point)
+        var wing := "Flutter%d" % j
+        head.get_node(wing).transform = pose.get_node(wing).transform
 
 func _input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_cancel"):
@@ -177,7 +198,13 @@ func _input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed:
         if event.button_index == MOUSE_BUTTON_RIGHT:
             get_tree().quit()
+        elif event.button_index == MOUSE_BUTTON_MIDDLE:
+            clips.cycle()
         elif event.button_index == MOUSE_BUTTON_LEFT:
+            quiet = 0
+            if event.double_click:
+                clips.jump()
+                return
             pressed = true
             press_point = event.position
             paws.armed = false
