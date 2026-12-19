@@ -36,8 +36,8 @@ func _ready() -> void:
         bridge_file = OS.get_environment("XDG_RUNTIME_DIR").path_join("autumn-cat-%d" % OS.get_process_id())
     var camera := Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 10.3
-    camera.position = Vector3(0, 4.7, 16)
+    camera.size = 10.6
+    camera.position = Vector3(0, 4.88, 16)
     add_child(camera)
     var doc := GLTFDocument.new()
     var state := GLTFState.new()
@@ -65,15 +65,16 @@ func _ready() -> void:
     for side in [-1, 1]:
         var eye := Node3D.new()
         opened.add_child(eye)
-        eye.position = Vector3(1.07 * side, 0.10, 2.83)
+        eye.position = Vector3(1.12 * side, 0.07, 2.83)
         eye.rotation.y = side * 0.24
-        oval(eye, Vector3.ZERO, Vector3(.39,.45,.14), "321a29")
-        oval(eye, Vector3(0,0,.04), Vector3(.34,.40,.14), "ffedbb")
+        oval(eye, Vector3.ZERO, Vector3(.346,.357,.115), "341727")
+        oval(eye, Vector3(0,-.018,.036), Vector3(.305,.302,.106), "b66a36")
         var iris := Node3D.new()
         eye.add_child(iris)
         irises.append(iris)
-        oval(iris, Vector3(0,0,.176), Vector3(.229,.276,.09), "361b25")
-        oval(iris, Vector3(-.073,.111,.261), Vector3(.062,.068,.022), "fff7dc")
+        oval(iris, Vector3(0,0,.134), Vector3(.267,.279,.083), "291322")
+        oval(iris, Vector3(-.089,.106,.207), Vector3(.079,.082,.024), "fff9e7")
+        oval(iris, Vector3(.102,-.096,.206), Vector3(.036,.036,.014), "ffdaa1")
     animate(0.0)
 
 func oval(parent: Node3D, pos: Vector3, radii: Vector3, tint: String) -> void:
@@ -129,11 +130,13 @@ func animate(dt: float) -> void:
     var breath := .5-.5*cos(PI*.5*elapsed)
     model.get_node("Body").scale = Vector3(1+.014*breath,1+.032*breath,1+.018*breath)
     head.position = HEAD + Vector3(0,.095*breath+.21*sin(PI*bounce/.45),0)
-    head.rotation = Vector3(-neck.y*.30,neck.x*.46,.037*sin(1.7*elapsed)-neck.x*.055)
+    # The face points along +Z. Negative X rotation lifts the nose.
+    var pitch := neck.y * deg_to_rad(30.0 if neck.y < 0 else 21.0)
+    head.rotation = Vector3(pitch, neck.x*.46, .037*sin(1.7*elapsed)-neck.x*.055)
     opened.visible = active and fmod(elapsed,3.8) < 3.66 and bounce <= 0
     head.get_node("Closed").visible = not opened.visible
     for iris in irises:
-        iris.position = Vector3(gaze.x*.101,-gaze.y*.105,0)
+        iris.position = Vector3(gaze.x*.057,-gaze.y*.056,0)
     head.get_node("Pupils").position = -HEAD + Vector3(neck.x*.089,-neck.y*.085,0)
     var tail := model.get_node("Tailswish") as Node3D
     tail.transform = pivot(Vector3(-.26,1, -1.09),Vector3.FORWARD,.21*sin(elapsed*2))
