@@ -1,0 +1,55 @@
+# Autumn Cat
+
+A small real-time 3D desktop companion based on the original Autumn Cat drawing and Blender V4. The ginger kitten and frog hat follow your pointer. When the pointer rests for seven seconds, the kitten closes its eyes. The butterfly stays on the hat.
+
+## Run on Ubuntu 24.04
+
+Use a native Godot 4.4+ executable with OpenGL 3 support. No Blender, Python or elevated privileges are needed to run the pet. From a terminal:
+
+```sh
+git clone https://github.com/minhduc5a15/autumn-cat.git
+cd autumn-cat
+sh run.sh
+```
+
+If Godot is outside PATH, use `GODOT_BIN=/absolute/path/to/godot sh run.sh`. The launcher prefers X11 through XWayland when DISPLAY is available. Your desktop session remains Wayland. Native Wayland without the extension only tracks inside the window. XWayland may lose pointer updates over native apps.
+
+- Left click to bounce. Hold and drag to move.
+- Right click the kitten to quit, or press Escape while focused.
+- The window uses an approximate input polygon. Transparent gaps inside it can still intercept clicks.
+
+## Optional global tracking on GNOME Shell 46
+
+Check `gnome-shell --version`. On GNOME 46 install the local extension as your normal user:
+
+```sh
+sh install-gnome.sh
+```
+
+Log out and back in once, then run from this directory:
+
+```sh
+gnome-extensions enable autumn-cat@minhduc5a15
+sh run.sh
+```
+
+The extension pins one matching window in the lower right and reads the global pointer at 25 Hz while that window exists. It writes just the latest timestamp and normalized direction to `$XDG_RUNTIME_DIR/autumn-cat-PID`. The file is removed on close or disable. There is no network service or pointer history. Only install reviewed extensions, as they run inside GNOME Shell. Use a native executable rather than a sandboxed package so the app and Shell see the same runtime directory.
+
+To remove the extension, close the pet first:
+
+```sh
+gnome-extensions disable autumn-cat@minhduc5a15
+gnome-extensions uninstall autumn-cat@minhduc5a15
+```
+
+## Development
+
+`godot --headless --script test.gd` checks asset loading and gaze transitions. Tested headlessly on Godot 4.8. GNOME Shell integration, compositor transparency, scaling and dragging still need a live desktop check.
+
+`cat.glb.gz` contains eight low-poly mesh groups with baked vertex colors. Decompress it with `gzip -dc cat.glb.gz > cat.glb` to inspect in a 3D editor. The optional build script requires the original Blender scene, which is not distributed here:
+
+```sh
+blender -b /path/to/Autumn-V4.blend -P tools/bake.py
+```
+
+Animation runs in Godot. This version uses head and eye movement, breathing, tail swishing, blinking and wing flaps. The forest, flying sequence and Blender camera are omitted.

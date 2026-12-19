@@ -1,0 +1,30 @@
+extends SceneTree
+
+func _initialize() -> void:
+    call_deferred("run")
+
+func run() -> void:
+    var cat = load("res://main.tscn").instantiate()
+    root.add_child(cat)
+    assert(cat.head.get_node("Closed").visible)
+    cat.look(Vector2(-1, -.7))
+    cat.animate(.2)
+    assert(cat.opened.visible and cat.head.rotation.y < 0 and cat.head.rotation.x > 0)
+    assert(cat.irises[0].position.x < 0 and cat.irises[1].position.y > 0)
+    cat.look(Vector2(1, 1))
+    cat.animate(.5)
+    assert(cat.head.rotation.y > 0 and cat.head.rotation.x < 0)
+    cat.look(Vector2(NAN, INF))
+    assert(cat.target == Vector2.ONE)
+    cat.animate(8)
+    assert(not cat.opened.visible and cat.neck.length() < .001)
+    cat.bridge_file = "user://test-%d" % OS.get_process_id()
+    var sample = FileAccess.open(cat.bridge_file, FileAccess.WRITE)
+    sample.store_string("1234 -0.25 0.5")
+    sample.close()
+    cat.sample_pointer()
+    assert(cat.target == Vector2(-.25,.5))
+    assert(cat.bridge_age == 0)
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(cat.bridge_file))
+    print("PASS: bridge, model, idle, gaze, limits and return to rest")
+    quit()
