@@ -39,6 +39,7 @@ func run() -> void:
     assert(cat.bridge_age == 0)
     DirAccess.remove_absolute(ProjectSettings.globalize_path(cat.bridge_file))
     test_motion(cat)
+    test_coat(cat)
     print("PASS: bridge, model, idle, gaze, limits and return to rest")
     quit()
 
@@ -72,3 +73,29 @@ func test_motion(cat) -> void:
     assert(is_zero_approx(rig.compression))
     assert(rig.tail.get_blend_shape_count() == 2)
     print("PASS: body motion and bounce, pinned vertices: ", pinned)
+
+func test_coat(cat) -> void:
+    var image = preload("res://coat.gd").atlas()
+    assert(image != null and image.get_size() == Vector2i(640,1024))
+    for sample in [[50,997,"2c192f"], [320,180,"f6b665"], [320,60,"b96231"]]:
+        var color = image.get_pixel(sample[0],sample[1])
+        var ref = Color(sample[2])
+        assert(Vector3(color.r-ref.r, color.g-ref.g, color.b-ref.b).length() < .04)
+    var checked := 0
+    for part in cat.find_children("*", "MeshInstance3D", true, false):
+        if not part.material_override.albedo_texture:
+            continue
+        checked += 1
+        var surface = part.mesh.surface_get_arrays(0)
+        var uv = surface[Mesh.ARRAY_TEX_UV]
+        var ids = surface[Mesh.ARRAY_INDEX]
+        assert(uv.size() == surface[Mesh.ARRAY_VERTEX].size())
+        # No triangle should interpolate from a swatch to another atlas band.
+        for i in range(0, ids.size(), 3):
+            for j in 3:
+                var a = uv[ids[i+j]]
+                var b = uv[ids[i+(j+1)%3]]
+                assert(a.x >= 0 and a.x <= 1 and a.y >= 0 and a.y <= 1)
+                assert(absf(a.y-b.y) < .1)
+    assert(checked == 8)
+    print("PASS: coat palette and UV continuity on all eight parts")

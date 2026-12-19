@@ -53,3 +53,7 @@ blender -b /path/to/Autumn-V4.blend -P tools/bake.py
 ```
 
 Animation runs in Godot. V5 builds relative blend shapes once on startup. The shoulders follow the head with a delay, the chest expands and reaches, the belly squashes on click, and the tail curls independently. The lower paws stay anchored. Tune these motions in `motion.gd`. The forest, flying sequence and Blender camera are omitted.
+
+### Autumn palette (V5.1)
+
+Edit the SVG source in `coat.svg.txt` to adjust the fur stripes, chest, olive hood, butterfly and ink colors. The text suffix lets the launcher read the SVG directly without a Godot editor import. Godot rasterizes it once at startup. The GLB retains the original Blender colors as region identifiers. `coat.gd` assigns UVs before the V5 blend shapes are built, so the pattern follows the moving skin. The unshaded albedo texture supplies the display colors. When exporting a PCK, include `*.txt` and `*.gz` as non-resource files.

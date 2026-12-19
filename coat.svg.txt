@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="1024" viewBox="0 0 640 1024">
+  <defs>
+    <radialGradient id="fur" cx="49%" cy="44%" r="58%">
+      <stop stop-color="#f6b665"/><stop offset=".72" stop-color="#eea357"/><stop offset="1" stop-color="#d58947"/>
+    </radialGradient>
+    <radialGradient id="muzzle">
+      <stop stop-color="#ffe2ae"/><stop offset=".66" stop-color="#fbd39a"/><stop offset="1" stop-color="#f2ac5e"/>
+    </radialGradient>
+    <linearGradient id="body" x2="0%" y2="100%">
+      <stop stop-color="#a15a39"/><stop offset=".36" stop-color="#c77a41"/>
+      <stop offset=".54" stop-color="#eba055"/><stop offset=".82" stop-color="#edaa5d"/><stop offset="1" stop-color="#d48a48"/>
+    </linearGradient>
+    <linearGradient id="olive"><stop stop-color="#777447"/><stop offset="1" stop-color="#a29d55"/></linearGradient>
+    <linearGradient id="rust"><stop stop-color="#763e36"/><stop offset="1" stop-color="#a5583b"/></linearGradient>
+  </defs>
+  <!-- Front of hood opening, origin at (320,206) -->
+  <rect width="640" height="420" fill="url(#fur)"/>
+  <path fill="#b96231" d="M300 0 Q309 120 320 120 Q331 120 340 0 Z
+    M230 0 Q263 114 283 115 Q283 85 268 0 Z M410 0 Q377 114 357 115 Q357 85 372 0 Z
+    M208 87 Q219 113 235 116 Q233 82 216 82 Q210 81 208 87 Z
+    M432 87 Q421 113 405 116 Q407 82 424 82 Q430 81 432 87 Z
+    M33 195 Q99 158 151 184 Q91 189 43 231 Z M607 195 Q541 158 489 184 Q549 189 597 231 Z"/>
+  <path fill="#d98744" d="M66 237 Q148 213 181 238 Q146 247 66 250 Z M574 237 Q492 213 459 238 Q494 247 574 250 Z"/>
+  <ellipse cx="320" cy="278" rx="117" ry="78" fill="url(#muzzle)"/>
+  <!-- Torso, paws and chest -->
+  <rect y="420" width="640" height="450" fill="url(#body)"/>
+  <path fill="#f4c181" d="M217 561 L423 561 Q415 617 395 621 L396 601 Q380 643 361 650 L360 631 Q342 669 320 677 Q298 669 280 631 L279 650 Q260 643 244 601 L245 621 Q225 617 217 561"/>
+  <g fill="#b56333">
+    <path d="M92 543 Q151 606 203 615 Q221 649 94 602 Z M548 543 Q489 606 437 615 Q419 649 546 602 Z
+      M125 655 Q171 673 254 680 Q249 710 139 685 Z M515 655 Q469 673 386 680 Q391 710 501 685 Z
+      M151 725 Q181 750 257 725 Q302 719 253 751 Q212 768 151 759 Z
+      M489 725 Q459 750 383 725 Q338 719 387 751 Q428 768 489 759 Z
+      M42 624 Q78 680 130 699 Q100 718 38 668 Z M598 624 Q562 680 510 699 Q540 718 602 668 Z
+      M30 717 Q79 758 126 749 Q98 782 47 767 Z M610 717 Q561 758 514 749 Q542 782 593 767 Z"/>
+  </g>
+  <path fill="#f2bf7d" d="M66 812 Q124 763 166 796 Q232 771 320 806 Q408 771 474 796 Q516 763 574 812 L574 861 H66 Z"/>
+  <g stroke-linecap="round" fill="none">
+    <path stroke="#975234" stroke-width="6" d="M107 805 Q102 825 112 846 M137 805 L141 843 M209 808 Q205 832 214 849 M263 809 Q266 827 261 850 M533 805 Q538 825 528 846 M503 805 L499 843 M431 808 Q435 832 426 849 M377 809 Q374 827 379 850"/>
+    <path stroke="#954f33" stroke-width="6" d="M131 653 Q146 725 173 795 M509 653 Q494 725 467 795 M285 705 L301 808 M355 705 L339 808"/>
+  </g>
+  <!-- Swatches for the rest of the model -->
+  <rect y="870" width="640" height="50" fill="url(#olive)"/>
+  <rect y="920" width="640" height="50" fill="url(#rust)"/>
+  <g transform="translate(0 970)">
+    <rect width="100" height="54" fill="#2c192f"/>
+    <rect x="100" width="100" height="54" fill="#f5d7a4"/>
+    <rect x="200" width="100" height="54" fill="#ad5539"/>
+    <rect x="300" width="100" height="54" fill="#603335"/>
+    <rect x="400" width="100" height="54" fill="#df8b47"/>
+    <rect x="500" width="140" height="54" fill="#f8cc89"/>
+  </g>
+</svg>

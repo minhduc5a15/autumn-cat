@@ -50,11 +50,7 @@ func _ready() -> void:
         return
     model = doc.generate_scene(state)
     add_child(model)
-    var paint := StandardMaterial3D.new()
-    paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    paint.vertex_color_use_as_albedo = true
-    for part in model.get_children():
-        part.material_override = paint
+    preload("res://coat.gd").apply(model)
     motion = Motion.new(model)
     head = Node3D.new()
     add_child(head)
@@ -69,12 +65,12 @@ func _ready() -> void:
         opened.add_child(eye)
         eye.position = Vector3(1.12 * side, 0.07, 2.83)
         eye.rotation.y = side * 0.24
-        oval(eye, Vector3.ZERO, Vector3(.346,.357,.115), "341727")
-        oval(eye, Vector3(0,-.018,.036), Vector3(.305,.302,.106), "b66a36")
+        oval(eye, Vector3.ZERO, Vector3(.346,.357,.115), "382036")
+        oval(eye, Vector3(0,-.018,.036), Vector3(.305,.302,.106), "af7045")
         var iris := Node3D.new()
         eye.add_child(iris)
         irises.append(iris)
-        oval(iris, Vector3(0,0,.134), Vector3(.267,.279,.083), "291322")
+        oval(iris, Vector3(0,0,.134), Vector3(.267,.279,.083), "301c31")
         oval(iris, Vector3(-.089,.106,.207), Vector3(.079,.082,.024), "fff9e7")
         oval(iris, Vector3(.102,-.096,.206), Vector3(.036,.036,.014), "ffdaa1")
     animate(0.0)
