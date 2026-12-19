@@ -1,6 +1,7 @@
 extends Node3D
 
 const HEAD := Vector3(0, 4.64, 0)
+var behavior := preload("res://behavior.gd").new()
 var clips := preload("res://clips.gd").new()
 var model: Node3D
 var head: Node3D
@@ -34,6 +35,8 @@ func _ready() -> void:
         var area := DisplayServer.screen_get_usable_rect(window.current_screen)
         if DisplayServer.get_name() == "X11":
             window.position = area.end - window.size - Vector2i(22, 22)
+            behavior.can_move = true
+            behavior.home = window.position.x
         window.mouse_passthrough_polygon = PackedVector2Array([
             Vector2(42, 8), Vector2(128, 8), Vector2(150, 42), Vector2(234, 36),
             Vector2(266, 117), Vector2(259, 206), Vector2(218, 244),
@@ -125,9 +128,11 @@ func sample_pointer() -> void:
             if fields.size() == 3 and fields[1].is_valid_float() and fields[2].is_valid_float():
                 bridge_age = 0
                 look(Vector2(float(fields[1]), float(fields[2])))
+                behavior.sample(target)
     if bridge_age > .5 and DisplayServer.get_name() == "X11":
         var delta := DisplayServer.mouse_get_position() - get_window().position - Vector2i(144,155)
         look(Vector2(atan(delta.x / 340.0), atan(delta.y / 340.0)) / 1.57)
+        behavior.sample(target)
 
 func _process(dt: float) -> void:
     if not model:
@@ -147,12 +152,14 @@ func animate(dt: float) -> void:
     elapsed += dt
     quiet += dt
     var active := quiet < PawRig.REST_TIME
-    var aim := target if active else Vector2.ZERO
+    var blocked := pressed or dragging or clips.selected != "" or clips.jump_left > 0
+    behavior.step(dt, quiet, blocked, get_window())
+    var aim := behavior.aim(target if active else Vector2.ZERO, paws)
     gaze = gaze.lerp(aim, 1-exp(-20*dt))
     neck = neck.lerp(aim, 1-exp(-6*dt))
-    clips.advance(dt, quiet, dragging)
+    clips.advance(dt, quiet, dragging, behavior.clip())
     var pose := clips.driver
-    if not pressed and motion.pulse >= .5:
+    if behavior.state == behavior.State.WATCH and not pressed and motion.pulse >= .5:
         paws.approach(target, quiet)
     paws.advance(dt, elapsed, quiet, neck.x, dragging)
     # Reserve space for the butterfly during large authored poses.
@@ -182,6 +189,9 @@ func animate(dt: float) -> void:
     head.position += motion.head_offset
     head.basis = gaze_rotation * head.basis.scaled_local(Vector3.ONE + Vector3(.034,-.055,.025)*motion.compression)
     opened.visible = (active or not clips.selected.is_empty()) and pose.get_node("Openeyes").scale.x > .5 and motion.pulse >= .31
+    if behavior.state == behavior.State.PET:
+        opened.visible = false
+        head.rotate_z(.09*sin(behavior.age*5)*sin(PI*behavior.age/behavior.duration))
     head.get_node("Closed").visible = not opened.visible
     for iris in irises:
         iris.position = Vector3(gaze.x*.057,-gaze.y*.056,0)
@@ -190,7 +200,16 @@ func animate(dt: float) -> void:
         var wing := "Flutter%d" % j
         head.get_node(wing).transform = pose.get_node(wing).transform
 
+    behavior.butterfly(head)
+
 func _input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_B:
+        clips.selected = ""
+        clips.jump_left = 0
+        quiet = 0
+        behavior.flight()
+    if event is InputEventMouseMotion and not pressed and not event.button_mask and clips.selected == "":
+        behavior.pet(event.position,event.relative)
     if event.is_action_pressed("ui_cancel"):
         get_tree().quit()
     if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -201,6 +220,8 @@ func _input(event: InputEvent) -> void:
         elif event.button_index == MOUSE_BUTTON_MIDDLE:
             clips.cycle()
         elif event.button_index == MOUSE_BUTTON_LEFT:
+            if behavior.state != behavior.State.WATCH:
+                behavior.begin(behavior.State.WATCH, 0)
             quiet = 0
             if event.double_click:
                 clips.jump()
@@ -220,6 +241,7 @@ func _input(event: InputEvent) -> void:
 
 func release() -> void:
     if dragging:
+        behavior.home = get_window().position.x
         motion.tap()
         paws.spread = 1
     pressed = false

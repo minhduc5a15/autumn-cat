@@ -23,6 +23,15 @@ If Godot is outside PATH, use `GODOT_BIN=/absolute/path/to/godot sh run.sh`. The
 - Right click the kitten to quit, or press Escape while focused.
 - The window uses an approximate input polygon. Transparent gaps inside it can still intercept clicks.
 
+## V8 desktop behavior
+
+Auto mode starts by default. Close the old pet with a right click before restarting. No extension update is needed.
+
+- Focus the pet and press **B** to return to Auto and play the butterfly chase. The butterfly leaves the hood, dives toward a paw and returns. The cat tracks it and jumps. Dragging interrupts the scene.
+- Stroke horizontally over the forehead without pressing any buttons. The kitten leans into the stroke and closes its eyes. Hold the left button to drag as usual.
+- In Auto the cat occasionally plays with the butterfly or takes a short walk while the mouse is active. A fast horizontal pointer movement can trigger a short run. Movement stays within 220 pixels horizontally of the starting or last dragged position and the current work area. The cat rests when you leave the mouse still.
+- Run `sh run.sh -- --stay` to keep the window stationary during play. You can still drag it. Automatic window travel uses X11 or XWayland, the default launcher path on Ubuntu with DISPLAY set. Native Wayland keeps the window stationary. Middle-click previews always play in place.
+
 ## Optional global tracking on GNOME Shell 46
 
 Check `gnome-shell --version`. On GNOME 46 install the local extension as your normal user:

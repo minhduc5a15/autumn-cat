@@ -41,7 +41,7 @@ func cycle() -> void:
 func jump() -> void:
     jump_left = player.get_animation("Jump").length
 
-func advance(dt: float, quiet: float, held: bool) -> void:
+func advance(dt: float, quiet: float, held: bool, behavior := "") -> void:
     var next := selected
     if held:
         jump_left = 0.0
@@ -49,6 +49,8 @@ func advance(dt: float, quiet: float, held: bool) -> void:
     elif jump_left > 0:
         next = "Jump"
         jump_left = maxf(0, jump_left-dt)
+    elif next.is_empty() and behavior != "":
+        next = behavior
     elif next.is_empty():
         if quiet < 7:
             next = "Idle"
