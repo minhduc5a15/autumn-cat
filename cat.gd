@@ -17,6 +17,12 @@ var bridge_age := 10.0
 var bridge_file := ""
 const Motion = preload("res://motion.gd")
 var motion: Motion
+const PawRig = preload("res://paws.gd")
+var paws: PawRig
+var pressed := false
+var dragging := false
+var press_point := Vector2.ZERO
+var drag_time := 0.0
 var desktop := DisplayServer.get_name() != "headless"
 
 func _ready() -> void:
@@ -49,7 +55,19 @@ func _ready() -> void:
         get_tree().quit(1)
         return
     model = doc.generate_scene(state)
+    # Replace V4's fused body before assigning the existing atlas.
+    var legs_doc := GLTFDocument.new()
+    var legs_state := GLTFState.new()
+    var legs := FileAccess.get_file_as_bytes("res://paws.glb.gz")
+    if legs_doc.append_from_buffer(legs.decompress_dynamic(4000000, FileAccess.COMPRESSION_GZIP), "", legs_state) != OK:
+        push_error("Cannot load paws.glb.gz")
+        get_tree().quit(1)
+        return
+    model.get_node("Body").free()
+    var lower := legs_doc.generate_scene(legs_state)
+    model.add_child(lower)
     add_child(model)
+    paws = PawRig.new(lower.find_children("*","Skeleton3D",true,false)[0])
     preload("res://coat.gd").apply(model)
     motion = Motion.new(model)
     head = Node3D.new()
@@ -115,21 +133,28 @@ func _process(dt: float) -> void:
     if desktop and poll <= 0:
         sample_pointer()
         poll = .032
+    if dragging:
+        drag_time += dt
+        if drag_time > .12 and not (DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT):
+            release()
     animate(dt)
 
 func animate(dt: float) -> void:
     elapsed += dt
     quiet += dt
-    var active := quiet < 7.0
+    var active := quiet < PawRig.REST_TIME
     var aim := target if active else Vector2.ZERO
     gaze = gaze.lerp(aim, 1-exp(-20*dt))
     neck = neck.lerp(aim, 1-exp(-6*dt))
-    motion.advance(dt, elapsed, neck)
+    if not pressed and motion.pulse >= .5:
+        paws.approach(target, quiet)
+    paws.advance(dt, elapsed, quiet, neck.x, dragging)
+    motion.advance(dt, elapsed, neck, paws.weight_shift, paws.bob)
     head.position = HEAD + motion.head_offset
     head.scale = Vector3.ONE + Vector3(.034,-.055,.025)*motion.compression
     # The face points along +Z. Negative X rotation lifts the nose.
     var pitch := neck.y * deg_to_rad(30.0 if neck.y < 0 else 21.0)
-    head.rotation = Vector3(pitch, neck.x*.46, .037*sin(1.7*elapsed)-neck.x*.055)
+    head.rotation = Vector3(pitch + paws.stretch*.13, neck.x*.46, .037*sin(1.7*elapsed)-neck.x*.055)
     opened.visible = active and fmod(elapsed,3.8) < 3.66 and motion.pulse >= .31
     head.get_node("Closed").visible = not opened.visible
     for iris in irises:
@@ -147,11 +172,28 @@ func pivot(point: Vector3, axis: Vector3, angle: float) -> Transform3D:
 func _input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_cancel"):
         get_tree().quit()
+    if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        release()
     if event is InputEventMouseButton and event.pressed:
         if event.button_index == MOUSE_BUTTON_RIGHT:
             get_tree().quit()
         elif event.button_index == MOUSE_BUTTON_LEFT:
-            motion.tap()
+            pressed = true
+            press_point = event.position
+            paws.armed = false
+            if not paws.tap(press_point):
+                motion.tap()
+    if event is InputEventMouseMotion and pressed and not dragging:
+        if event.position.distance_to(press_point) > 5 and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+            dragging = true
+            drag_time = 0
             get_window().start_drag()
     if event is InputEventMouseMotion and bridge_age > .5 and DisplayServer.get_name() != "X11":
         look((event.position - Vector2(144,155))/130.0)
+
+func release() -> void:
+    if dragging:
+        motion.tap()
+        paws.spread = 1
+    pressed = false
+    dragging = false

@@ -14,7 +14,10 @@ sh run.sh
 
 If Godot is outside PATH, use `GODOT_BIN=/absolute/path/to/godot sh run.sh`. The launcher prefers X11 through XWayland when DISPLAY is available. Your desktop session remains Wayland. Native Wayland without the extension only tracks inside the window. XWayland may lose pointer updates over native apps.
 
-- Left click to squash and spring back. Hold and drag to move.
+- Left click the head to bounce and spread the paws. Tap a paw to make it pull back.
+- Drag to move. The feet swing during pickup and the body springs on release.
+- Approach from the left or right to trigger a swat. Move the pointer away before approaching again.
+- Stop moving for seven seconds to watch the cat knead, pause, and stretch.
 - Right click the kitten to quit, or press Escape while focused.
 - The window uses an approximate input polygon. Transparent gaps inside it can still intercept clicks.
 
@@ -52,8 +55,16 @@ gnome-extensions uninstall autumn-cat@minhduc5a15
 blender -b /path/to/Autumn-V4.blend -P tools/bake.py
 ```
 
-Animation runs in Godot. V5 builds relative blend shapes once on startup. The shoulders follow the head with a delay, the chest expands and reaches, the belly squashes on click, and the tail curls independently. The lower paws stay anchored. Tune these motions in `motion.gd`. The forest, flying sequence and Blender camera are omitted.
+Animation runs in Godot. V5 builds relative blend shapes once on startup. The shoulders follow the head with a delay, the chest expands and reaches, the belly squashes on click, and the tail curls independently. The torso shapes leave paw motion to the leg rig. Tune these motions in `motion.gd`. The forest, flying sequence and Blender camera are omitted.
 
 ### Autumn palette (V5.1)
 
 Edit the SVG source in `coat.svg.txt` to adjust the fur stripes, chest, olive hood, butterfly and ink colors. The text suffix lets the launcher read the SVG directly without a Godot editor import. Godot rasterizes it once at startup. The GLB retains the original Blender colors as region identifiers. `coat.gd` assigns UVs before the V5 blend shapes are built, so the pattern follows the moving skin. The unshaded albedo texture supplies the display colors. When exporting a PCK, include `*.txt` and `*.gz` as non-resource files.
+
+### V6 leg rig
+
+At startup the fused V4 body is replaced with the skinned mesh from `paws.glb.gz`. Blender generates nine bones (one root plus an upper and lower joint for each leg). The L/R labels mean left and right as viewed from the front. The Godot runtime combines skinning with the existing four torso blend shapes. The V5.1 texture coordinates are assigned before deformation.
+
+- Tune gestures, reach thresholds, sway and idle timing in `paws.gd`.
+- Rebuild just the leg asset with Blender 4.3 from the repository root using `blender -b --factory-startup -P tools/rig.py`. The original Blender scene is not needed for this step.
+- Paw clicks use four approximate zones at the bottom of the window. Native drag and release events depend on the desktop compositor.

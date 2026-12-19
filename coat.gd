@@ -49,7 +49,7 @@ static func apply(model: Node3D) -> void:
     paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     paint.albedo_texture = ImageTexture.create_from_image(image)
     paint.texture_repeat = false
-    for part in model.get_children():
+    for part in model.find_children("*", "MeshInstance3D", true, false):
         var surface: Array = part.mesh.surface_get_arrays(0)
         var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
         var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]

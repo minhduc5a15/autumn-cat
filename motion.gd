@@ -14,7 +14,7 @@ var head_offset := Vector3.ZERO
 var compression := 0.0
 
 func _init(model: Node3D) -> void:
-    body = model.get_node("Body")
+    body = model.find_child("Body", true, false)
     tail = model.get_node("Tailswish")
     build_shapes(body, ["Inhale", "Turn", "Reach", "Squash"], body_offsets)
     build_shapes(tail, ["Sweep", "Curl"], tail_offsets)
@@ -51,7 +51,7 @@ func body_offsets(p: Vector3) -> Array:
     var chest := smoothstep(PAW_HEIGHT, 3.15, p.y)
     var belly := mobile * (1.0 - smoothstep(1.6, 3.2, p.y))
     var inhale := Vector3(.050*p.x*belly, .15*chest, .078*p.z*mobile)
-    # Opposite shoulders move in depth. The feet stay on the desktop.
+    # Opposite shoulders move in depth. Paw bones control the lower legs separately.
     var turn := Vector3(.44 + .12*p.z, -.068*p.x, -.12*p.x) * chest
     var reach := Vector3(-.043*p.x*mobile, .39*chest, -.11*chest)
     var squash := Vector3(.115*p.x*mobile, -.51*chest, .088*p.z*mobile)
@@ -75,13 +75,14 @@ func spring(t: float) -> float:
         return lerpf(-.55, .17, smoothstep(.24, .37, t))
     return .17 * (1.0 - smoothstep(.37, DURATION, t))
 
-func advance(dt: float, time: float, neck: Vector2) -> void:
+func advance(dt: float, time: float, neck: Vector2, shift := 0.0, bob := 0.0) -> void:
     shoulders = shoulders.lerp(neck, 1-exp(-3.9*dt))
     pulse = minf(DURATION, pulse+dt)
     compression = spring(pulse)
     var breath := .5-.5*cos(time*PI*.5)
     var turn := shoulders.x*.94 + .06*sin(time*1.65)
-    var reach := -shoulders.y
+    turn += shift/.44
+    var reach := -shoulders.y + bob/.39
     body.set_blend_shape_value(Pose.INHALE, breath)
     body.set_blend_shape_value(Pose.TURN, turn)
     body.set_blend_shape_value(Pose.REACH, reach)

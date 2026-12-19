@@ -39,6 +39,7 @@ func run() -> void:
     assert(cat.bridge_age == 0)
     DirAccess.remove_absolute(ProjectSettings.globalize_path(cat.bridge_file))
     test_motion(cat)
+    test_paws(cat)
     test_coat(cat)
     print("PASS: bridge, model, idle, gaze, limits and return to rest")
     quit()
@@ -72,7 +73,7 @@ func test_motion(cat) -> void:
     rig.advance(.28, 4, Vector2.ZERO)
     assert(is_zero_approx(rig.compression))
     assert(rig.tail.get_blend_shape_count() == 2)
-    print("PASS: body motion and bounce, pinned vertices: ", pinned)
+    print("PASS: body motion and bounce, vertices reserved for paw rig: ", pinned)
 
 func test_coat(cat) -> void:
     var image = preload("res://coat.gd").atlas()
@@ -99,3 +100,62 @@ func test_coat(cat) -> void:
                 assert(absf(a.y-b.y) < .1)
     assert(checked == 8)
     print("PASS: coat palette and UV continuity on all eight parts")
+
+func test_paws(cat) -> void:
+    var paws = cat.paws
+    var sk = paws.skeleton
+    assert(sk.get_bone_count() == 9)
+    var body = cat.motion.body
+    assert(body.get_node(body.skeleton) == sk)
+    var surface = body.mesh.surface_get_arrays(0)
+    var weights = surface[Mesh.ARRAY_WEIGHTS]
+    var joints = surface[Mesh.ARRAY_BONES]
+    var used := {}
+    for i in range(0, weights.size(), 4):
+        var total := 0.0
+        for j in 4:
+            total += weights[i+j]
+            if weights[i+j] > .01:
+                used[joints[i+j]] = true
+        assert(absf(total-1) < .001)
+    assert(used.size() == 9)
+    paws.advance(1, 0, 0, 0, false)
+    # Track the skinned toe centers, not just the animation state.
+    for side in 2:
+        paws.advance(.55, (.25+.5*side)/.91, 9, 0, false)
+        var lifted = toe(sk, paws.bones[side*2+1])
+        var planted = toe(sk, paws.bones[(1-side)*2+1])
+        assert(lifted.y > planted.y+.25)
+    for j in 4:
+        assert(paws.tap(Vector2([121,167,92,196][j],294)))
+        paws.advance(.2, 2, 0, 0, false)
+        assert(paws.action == j)
+        assert(toe(sk,paws.bones[j*2+1]).y > .54)
+        paws.advance(.4, 2, 0, 0, false)
+    paws.approach(Vector2(-.15,0),0)
+    paws.advance(.36, 2, 0, 0, false)
+    assert(paws.action == 0 and toe(sk,paws.bones[1]).y > 1.1)
+    paws.advance(.5, 2, 0, 0, false)
+    paws.approach(Vector2(-.1,0),0)
+    assert(paws.action == -1)
+    paws.approach(Vector2.ONE,0)
+    paws.approach(Vector2(.12,0),0)
+    assert(paws.action == 1)
+    paws.advance(.55, 3, 0, 0, true)
+    for j in 4:
+        assert(toe(sk,paws.bones[j*2+1]).y < .29)
+    cat.dragging = true
+    cat.release()
+    assert(not cat.dragging and cat.motion.pulse == 0)
+    paws.advance(1, 4, 0, 0, false)
+    for j in 4:
+        assert(absf(toe(sk,paws.bones[j*2+1]).y-.38) < .01)
+    paws.advance(10.5, 15, 11, 0, false)
+    assert(paws.stretch > .9)
+    print("PASS: skin, kneading, four recoil targets, reach, carry, release and stretch")
+
+func toe(sk: Skeleton3D, bone: int) -> Vector3:
+    sk.force_update_all_bone_transforms()
+    var rest := sk.get_bone_global_rest(bone)
+    var point := rest.origin + Vector3(0,-.43,.15)
+    return sk.get_bone_global_pose(bone) * (rest.affine_inverse() * point)
